@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motorcycle Survey</title>
+<style>
+:root{--navy:#0B1F3A;--orange:#FF6A13;--bg:#F4F6FA;--line:#D5DBE6;--ink:#1B2733}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between}
+header b{font-size:20px;letter-spacing:.5px}header b span{color:var(--orange)}
+header small{opacity:.75}
+#bar{height:6px;background:#26395a}#fill{height:100%;width:0;background:var(--orange);transition:width .3s}
+main{flex:1;width:100%;max-width:720px;margin:0 auto;padding:24px 18px 40px}
+.sec{color:var(--orange);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.num{color:#6b7a90;font-size:13px;margin-bottom:10px}
+h1{font-size:26px;margin:0 0 10px;color:var(--navy)}
+h2{font-size:22px;line-height:1.3;margin:0 0 8px;color:var(--navy)}
+.hint{color:#5b6b80;margin:0 0 14px;font-size:15px}
+.show{background:#fff4ec;border-left:4px solid var(--orange);padding:12px 14px;border-radius:6px;margin:0 0 16px;font-size:15px}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:10px;padding:13px 14px;margin:0 0 9px;font-size:16px;cursor:pointer;color:var(--ink);position:relative}
+.opt:hover{border-color:#aab6c8}.opt.on{border-color:var(--orange);background:#fff4ec;font-weight:600}
+.opt .badge{float:right;background:var(--orange);color:#fff;border-radius:50%;width:24px;height:24px;text-align:center;line-height:24px;font-size:13px}
+.scale{display:flex;gap:8px}.scale .opt{text-align:center;margin:0;padding:14px 0;font-size:18px}
+.ends{display:flex;justify-content:space-between;color:#6b7a90;font-size:13px;margin:6px 2px 14px}
+.row{margin:0 0 16px}.row label{display:block;font-weight:600;margin-bottom:6px;font-size:15px}
+input[type=text],input[type=number],input[type=email],textarea{width:100%;font:inherit;padding:12px;border:2px solid var(--line);border-radius:10px;background:#fff}
+input:focus,textarea:focus{outline:none;border-color:var(--orange)}
+textarea{min-height:120px;resize:vertical}
+.nav{display:flex;gap:10px;margin-top:20px}
+.btn{border:0;border-radius:10px;padding:14px 22px;font-size:16px;font-weight:700;cursor:pointer}
+.next{background:var(--orange);color:#fff;flex:1}.back{background:#e3e8f0;color:var(--navy)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.err{color:#c0262d;font-size:14px;min-height:20px;margin-top:8px}
+.card{background:#fff;border-radius:14px;padding:26px;box-shadow:0 2px 10px rgba(11,31,58,.08)}
+.test{background:#fff8d6;border:1px solid #e6d27a;padding:10px 12px;border-radius:8px;margin-top:16px;font-size:14px}
+.small{font-size:13px;color:#6b7a90}
+a.link{color:var(--orange);cursor:pointer;text-decoration:underline}
+</style>
+</head>
+<body>
+<header><b>Motorcycle <span>Survey</span></b><small id="mins"></small></header>
+<div id="bar"><div id="fill"></div></div>
+<main id="app"></main>
+
+<script>
+// ===== CONFIG =====
+// Paste your Google Apps Script web app URL (or a Formspree URL) here to collect responses. See SETUP.txt.
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbxmNTbrYQeUV_l6Z1I2ffuZpVU99tSvZcCVSmIqGeO9n8ald2HJLYWF1NvXdQGdz-nt/exec";
+
+// ===== SURVEY DATA =====
+const L5 = ["1","2","3","4","5"];
+const OWNER = {
+  name:"Rider survey", mins:"About 8-10 minutes",
+  intro:"We're researching how riders diagnose and fix motorcycle problems. Your answers are anonymous and used only for research. No sales pitch.",
+  q:[
+  {s:"About you",id:1,t:"Do you currently own or regularly ride a motorcycle, scooter, or moped?",k:"single",o:["Yes","No"],req:1,end:["No"]},
+  {id:2,t:"Your age",k:"single",o:["Under 18","18-24","25-34","35-44","45-54","55-64","65+"],req:1,end:["Under 18"]},
+  {id:3,t:"Country and state/region",k:"text"},
+  {id:4,t:"How long have you been riding?",k:"single",o:["Under 1 year","1-3 years","3-10 years","10+ years"],req:1},
+  {id:5,t:"What do you ride?",hint:"Select all that apply.",k:"multi",o:["Cruiser","Sport","Naked","Touring","Adventure","Dual-sport","Off-road","Scooter","Vintage","Custom/Chopper","Other"],req:1},
+  {id:6,t:"What brand is your main bike?",k:"single",o:["Honda","Yamaha","Kawasaki","Suzuki","Harley-Davidson","BMW","Ducati","Triumph","KTM","Indian","Royal Enfield","Vespa/Piaggio","Other"]},
+  {id:"6b",t:"Model and year of your main bike",hint:"For example: Ninja 650, 2019",k:"text"},
+  {id:7,t:"Approximate mileage on your main bike",k:"single",o:["Under 5k","5-15k","15-30k","30k+"]},
+  {id:8,t:"How often do you ride?",k:"single",o:["Daily","Weekly","Monthly","Seasonally"]},
+  {id:9,t:"Primary use",k:"single",o:["Commuting","Recreation","Touring","Track or off-road","Work","Mixed"]},
+  {s:"Maintenance and repair",id:10,t:"How do you usually handle maintenance and repairs?",k:"single",o:["Do it all myself","Some myself, some by a shop","Mostly shop","Entirely shop"],req:1},
+  {id:11,t:"Which tasks do you do yourself?",hint:"Select all that apply.",k:"multi",o:["Oil change","Chain care","Tire changes","Brake pads","Fluids","Battery","Electrical","Valve adjust","Carb/fuel work","Nothing"],ifq:[10,["Entirely shop"],1]},
+  {id:12,t:"How would you rate your mechanical skill?",k:"scale",lo:"Beginner",hi:"Expert"},
+  {id:13,t:"Which tools do you own?",hint:"Select all that apply.",k:"multi",o:["Basic hand tools","Torque wrench","Paddock stands","Tire changer","Diagnostic scanner","Full workshop"],ifq:[10,["Entirely shop"],1]},
+  {id:14,t:"How much do you spend per year on maintenance and repairs?",k:"single",o:["Under $200","$200-500","$500-1,000","$1,000-2,500","$2,500+"]},
+  {s:"Problems and pain points",id:15,t:"In the last 12 months, did you have a problem you weren't sure how to diagnose?",k:"single",o:["Yes","No"],req:1},
+  {id:16,t:"What was it?",k:"long",ifq:[15,["Yes"]]},
+  {id:17,t:"Which kinds of problems are hardest to figure out?",hint:"Pick your top 3, in order.",k:"rank",n:3,o:["Strange noises","Leaks","Won't start","Electrical issues","Tire or wheel issues","Brake issues","Running rough","Warning lights","Vibrations","Other"]},
+  {id:18,t:"When something goes wrong, where do you look first?",hint:"Pick your top 3, in order.",k:"rank",n:3,o:["Owner's manual","Service manual","YouTube","Forums or Reddit","Facebook groups","Friends","Local shop","Dealership","AI chatbot","Other"]},
+  {id:19,t:"How long did your last diagnosis take, from noticing the issue to knowing the cause?",k:"single",o:["Minutes","Hours","Days","Weeks"]},
+  {id:20,t:"Have you ever...",hint:"Select all that apply.",k:"multi",o:["Paid for a repair you later thought was unnecessary","Delayed a repair because you couldn't tell if it was serious","Ridden with a problem you were unsure about","Bought the wrong part","Caused damage trying a DIY repair","None of these"]},
+  {id:21,t:"How frustrating is each of these?",k:"matrix",lo:"Not at all",hi:"Extremely",items:["Finding a trustworthy mechanic","Understanding quotes","Finding the right part","Finding good repair instructions","Wait time at shops"]},
+  {id:22,t:"What is the single biggest frustration in keeping your bike running?",k:"long"},
+  {s:"Existing tools and trust",id:23,t:"Have you used any app, website, or AI tool to diagnose a bike problem?",k:"single",o:["Yes","No"]},
+  {id:24,t:"Which ones? What did you like and dislike?",k:"long",ifq:[23,["Yes"]]},
+  {id:25,t:"How much do you trust diagnosis from each source?",k:"matrix",lo:"Not at all",hi:"Completely",items:["A mechanic","YouTube videos","Forum posts","An AI app"]},
+  {id:26,t:"What would make you trust an AI diagnosis more?",hint:"Select all that apply.",k:"multi",o:["Shows its evidence","Confidence score","Cites manual or sources","Verified by mechanics","Recommends a pro when unsure","Good reviews","Free trial","Other"]},
+  {id:27,t:"What worries you about AI diagnosis?",hint:"Select all that apply.",k:"multi",o:["Wrong advice","Safety risk","Privacy of photos","Cost","Doesn't know my bike","Too generic","Other"]},
+  {s:"A new idea",id:28,t:"How appealing is this?",show:"Imagine an app that lets you take a photo, record a sound, or shoot a video of a motorcycle problem. It tells you the likely cause and how serious it is, whether you can fix it yourself, the exact parts you need, and step-by-step repair instructions.",k:"scale",lo:"Not at all",hi:"Extremely",req:1},
+  {id:29,t:"How likely would you be to use it?",k:"scale",lo:"Not at all",hi:"Definitely"},
+  {id:30,t:"Which inputs would you use?",hint:"Select all that apply.",k:"multi",o:["Photo","Sound recording","Video","Typed description","Voice description"]},
+  {id:31,t:"Which features matter most?",hint:"Pick your top 5, in order.",k:"rank",n:5,o:["Diagnosis of the cause","Severity (ride or don't ride)","DIY vs. shop advice","Exact parts with fitment","Repair procedures","Cost estimates","Maintenance reminders","Find a nearby shop","Community Q&A"]},
+  {id:32,t:"When would you most likely use it?",hint:"Select all that apply.",k:"multi",o:["Before a ride","Roadside","In the garage","Before buying a used bike","Before visiting a shop","When shopping for parts"]},
+  {id:33,t:"What would be missing for you to use it?",k:"long"},
+  {id:34,t:"Would you let the app keep your photos or audio to improve its accuracy?",k:"single",o:["Yes","Only if anonymous","No"]},
+  {s:"Pricing",id:35,t:"Would you pay for it?",k:"single",o:["Free only","One-time per diagnosis","Monthly subscription","Yearly subscription"]},
+  {id:36,t:"Monthly price thoughts",hint:"Enter a dollar amount per month for each.",k:"fields",num:1,f:["At what price is it so cheap you'd doubt its quality?","At what price is it a bargain?","At what price is it getting expensive but still worth considering?","At what price is it too expensive to consider?"]},
+  {id:37,t:"How much would you pay for a single diagnosis?",k:"single",o:["Under $2","$2-5","$5-10","$10-20","$20+"]},
+  {id:38,t:"Would you be OK with affiliate parts links if the diagnosis stays unbiased?",k:"single",o:["Yes","Depends","No"]},
+  {id:39,t:"Would you pay more to have a mechanic review the diagnosis?",k:"single",o:["No","Up to $10","$10-25","$25-50","$50+"]},
+  {s:"Buying parts",id:40,t:"Where do you buy parts?",hint:"Select all that apply.",k:"multi",o:["Dealer","RevZilla","Amazon","Local shop","eBay","Manufacturer site","Other"]},
+  {id:41,t:"OEM or aftermarket?",k:"single",o:["Always OEM","Mostly OEM","Mixed","Mostly aftermarket"]},
+  {id:42,t:"How important is it that the app tells you exact part numbers that fit your bike?",k:"scale",lo:"Not important",hi:"Essential"},
+  {s:"Wrapping up",id:43,t:"What would make this a must-have for you?",k:"long"},
+  {id:44,t:"Anything else we should know?",k:"long"},
+  {id:45,t:"Would you join a beta test or a 20-minute interview?",k:"single",o:["Yes","No"],why:"Email (optional)",whyType:"email"},
+  {id:46,t:"Optional: describe a past problem with your bike.",hint:"What happened, what you saw, heard, or felt. We may follow up if you gave an email above.",k:"long"}
+  ]};
+
+const TECH = {
+  name:"Technician survey", mins:"About 10-12 minutes",
+  intro:"We're researching how motorcycle shops handle diagnostics and customer communication. Your answers are anonymous and used only for research.",
+  q:[
+  {s:"About you",id:1,t:"Do you work professionally on motorcycles?",k:"single",o:["Yes","No"],req:1,end:["No"]},
+  {id:2,t:"Your role",k:"single",o:["Technician","Master tech","Service writer or advisor","Shop owner","Service manager","Mobile mechanic","Hobbyist who works for others"],req:1},
+  {id:3,t:"Years of experience",k:"single",o:["Under 2","2-5","5-10","10-20","20+"],req:1},
+  {id:4,t:"Certifications",hint:"MMI, MIC/MSI, OEM, ASE, none...",k:"text"},
+  {id:5,t:"Where do you work?",k:"single",o:["Franchised dealer","Independent shop","Mobile service","Chain","Custom or specialty shop","Self-employed"],req:1},
+  {id:6,t:"Brands you service most",hint:"Select all that apply.",k:"multi",o:["Honda","Yamaha","Kawasaki","Suzuki","Harley-Davidson","BMW","Ducati","Triumph","KTM","Indian","Scooters","Vintage","Other"]},
+  {id:7,t:"Size of shop (number of techs)",k:"single",o:["1","2-4","5-10","11+"]},
+  {id:8,t:"Country and region",k:"text"},
+  {s:"Workflow and diagnostics",id:9,t:"What share of your jobs are each of these?",hint:"Rough percentages are fine.",k:"fields",num:1,pct:1,f:["Scheduled maintenance %","Diagnostics and repair %","Tires %","Accessories and custom %","Warranty %"]},
+  {id:10,t:"How many customer issues per week begin as \"something's wrong, I'm not sure what\"?",k:"single",o:["0-5","6-15","16-30","30+"],req:1},
+  {id:11,t:"Average time spent diagnosing an unclear problem",k:"single",o:["Under 15 min","15-30 min","30-60 min","1-2 hr","2+ hr"]},
+  {id:12,t:"How do you bill diagnostic time?",k:"single",o:["Free","Flat fee","Hourly","Credited toward repair"]},
+  {id:13,t:"Which problems are hardest to diagnose?",hint:"Pick your top 3, in order.",k:"rank",n:3,o:["Intermittent electrical","Noises","Fuel and running issues","Vibrations","Leaks","ABS and electronics","Handling issues","Other"]},
+  {id:14,t:"Which tools and resources do you rely on?",hint:"Select all that apply.",k:"multi",o:["OEM service manual","OEM diagnostic software","Aftermarket scanners","Haynes or Clymer","Forums","Other techs","YouTube","Manufacturer tech line","AI tools"]},
+  {id:15,t:"Which of those are most frustrating or costly?",k:"long"},
+  {s:"Customer interaction",id:16,t:"How often do customers show up with a photo, video, or audio of a problem?",k:"single",o:["Never","Rarely","Sometimes","Often"]},
+  {id:17,t:"How do customers typically describe problems?",k:"long"},
+  {id:18,t:"How often does a customer's DIY attempt make a repair harder or more expensive?",k:"single",o:["Never","Rarely","Sometimes","Often"]},
+  {id:19,t:"How often do customers decline recommended repairs because they doubt the diagnosis or cost?",k:"single",o:["Never","Rarely","Sometimes","Often"]},
+  {id:20,t:"Where do you lose the most time or money with customers?",k:"long"},
+  {id:21,t:"Which info would help you most before the bike arrives?",hint:"Select all that apply.",k:"multi",o:["Photos","Audio","Video","Symptoms timeline","Mileage and history","Recent repairs","Error codes"]},
+  {s:"Parts and information",id:22,t:"How do you look up parts?",hint:"Select all that apply.",k:"multi",o:["OEM fiche","Dealer system","Aggregator (e.g., Partzilla)","Supplier catalogs","Distributor reps","Other"]},
+  {id:23,t:"How often does a part order go wrong (wrong fit, superseded, backordered)?",k:"single",o:["Never","Rarely","Sometimes","Often"]},
+  {id:24,t:"Typical delay waiting for parts",k:"single",o:["Same day","1-3 days","3-7 days","1-2 weeks","2+ weeks"]},
+  {id:25,t:"Which manuals or data do you pay for, and roughly how much per year?",k:"long"},
+  {s:"AI and customer self-diagnosis",id:26,t:"Have you seen customers use AI or apps to self-diagnose?",k:"single",o:["Yes","No"],why:"How did it go? (optional)"},
+  {id:27,t:"How do you feel about customers using an AI diagnosis tool?",k:"single",o:["Very positive","Positive","Neutral","Negative","Very negative"],why:"Why? (optional)"},
+  {id:28,t:"What would make you trust such a tool?",hint:"Select all that apply.",k:"multi",o:["Accuracy proven on real cases","Mechanic-reviewed","Shows evidence","Honest uncertainty","Recommends shop when needed","OEM-grade data","Other"]},
+  {id:29,t:"What would worry you?",hint:"Select all that apply.",k:"multi",o:["Wrong or unsafe advice","Customers arriving with wrong assumptions","Lost business","Liability","Other"]},
+  {id:30,t:"Would you want it to refer customers to your shop?",k:"single",o:["Yes","Maybe","No"]},
+  {s:"A new idea",id:31,t:"How useful would a rider-facing version be to your business?",show:"Imagine an app that lets riders send a photo, sound, or video of a problem and returns the likely cause, severity, whether it's DIY or shop work, exact parts, and repair steps. A shop version could pre-triage incoming customers and generate a work-order draft before the bike arrives.",k:"scale",lo:"Not at all",hi:"Extremely",req:1},
+  {id:32,t:"How useful would a shop triage version be?",k:"scale",lo:"Not at all",hi:"Extremely"},
+  {id:33,t:"Which features would help your shop?",hint:"Select all that apply.",k:"multi",o:["Pre-visit triage","Customer photo intake","Draft estimate","Parts lookup with fitment","Repair procedure library","Customer education","Lead generation","Appointment booking"]},
+  {id:34,t:"Would you pay for a shop tool?",k:"single",o:["Free only","Per-lead fee","Monthly subscription","Per-seat","Revenue share"]},
+  {id:35,t:"What monthly price would you consider reasonable, if it's useful?",k:"single",o:["Under $25","$25-50","$50-100","$100-250","$250+"]},
+  {id:36,t:"Would you review AI diagnoses (paid or unpaid) to improve accuracy?",k:"single",o:["Yes","Maybe","No"],why:"What would you want in return? (optional)"},
+  {id:37,t:"Would you share anonymized repair outcomes to help train the system?",k:"single",o:["Yes","Only with payment","No"]},
+  {s:"Safety and liability",id:38,t:"Which repairs should never be done DIY, in your view?",k:"long"},
+  {id:39,t:"What warnings would you want built into a tool like this?",k:"long"},
+  {id:40,t:"What are the most dangerous mistakes you see from DIY riders?",k:"long"},
+  {s:"Wrapping up",id:41,t:"What is the biggest unmet need in motorcycle repair today?",k:"long"},
+  {id:42,t:"Anything else we should know?",k:"long"},
+  {id:43,t:"Would you join a 30-minute interview or beta test?",k:"single",o:["Yes","No"],why:"Email (optional)",whyType:"email"}
+  ]};
+
+// ===== ENGINE =====
+const SURVEYS = {owner:OWNER, tech:TECH};
+const app = document.getElementById("app");
+const fill = document.getElementById("fill");
+let key = new URLSearchParams(location.search).get("s");
+let S, idx = -1, ans = {}, start = Date.now(), hist = [];
+function visible(q){ return !q.ifq || q.ifq[1].includes(ans[q.ifq[0]]) !== !!q.ifq[2]; }
+
+function el(tag, cls, text){const e=document.createElement(tag); if(cls)e.className=cls; if(text!=null)e.textContent=text; return e;}
+function clear(){app.innerHTML="";}
+
+function pickScreen(){
+  clear(); fill.style.width="0";
+  document.getElementById("mins").textContent="";
+  const c = el("div","card");
+  c.append(el("h1",null,"Help shape a new motorcycle tool"), el("p","hint","We're exploring an AI assistant that diagnoses motorcycle problems from a photo, sound, or video, then shows the fix, the parts, and the repair steps. Your honest answers will decide what we build. No sales pitch."), el("p","hint","Which best describes you?"));
+  [["owner","I ride a motorcycle or scooter"],["tech","I work professionally on motorcycles"]].forEach(([k,t])=>{
+    const b = el("button","opt",t); b.onclick=()=>{key=k; load();}; c.append(b);
+  });
+  app.append(c);
+}
+
+function load(){
+  S = SURVEYS[key]; idx=-1; ans={}; start=Date.now(); hist=[];
+  document.title = "Motorcycle Survey - " + S.name;
+  document.getElementById("mins").textContent = S.mins;
+  clear();
+  const c = el("div","card");
+  c.append(el("h1",null,S.name), el("p","hint",S.intro));
+  c.append(el("p","small","Questions marked * are required. You can go back at any time."));
+  c.append(el("p","small","Privacy: we collect only the answers you give here. We don't ask for your name. If you choose to share an email, we use it only to contact you about this research. Results are reported in aggregate, and we never sell or share your data. You can stop at any time by closing this page; nothing is sent until you press Submit. To ask us to delete your response, contact the email you received this survey from."));
+  const b = el("button","btn next","Start"); b.onclick=()=>{idx=0; render();};
+  const n = el("div","nav"); n.append(b); c.append(n); app.append(c);
+}
+
+function has(q){
+  const v = ans[q.id];
+  if(q.k==="matrix") return v && q.items.every(i=>v[i]);
+  if(q.k==="fields") return v && Object.values(v).some(x=>String(x).trim()!=="");
+  if(Array.isArray(v)) return v.length>0;
+  return v!=null && String(v).trim()!=="";
+}
+
+function render(){
+  const q = S.q[idx];
+  clear();
+  fill.style.width = (idx/S.q.length*100)+"%";
+  const wrap = el("div");
+  if(q.s) wrap.append(el("div","sec",q.s));
+  wrap.append(el("div","num","Question "+(idx+1)+" of "+S.q.length));
+  if(q.show) wrap.append(el("div","show",q.show));
+  wrap.append(el("h2",null,q.t+(q.req?" *":"")));
+  if(q.hint) wrap.append(el("p","hint",q.hint));
+  const body = el("div"); wrap.append(body);
+  const err = el("div","err");
+  const next = el("button","btn next", idx===S.q.length-1?"Submit":"Next");
+  const back = el("button","btn back","Back");
+  back.disabled = idx===0;
+  const nav = el("div","nav"); nav.append(back,next);
+  const extra = el("div"); // "other"/note inputs
+
+  function setNote(prefix, label, type){
+    extra.innerHTML="";
+    const r = el("div","row"); r.style.marginTop="12px";
+    if(label) r.append(el("label",null,label));
+    const i = document.createElement("input"); i.type=type||"text";
+    i.value = ans[q.id+prefix]||"";
+    i.oninput=()=>{ans[q.id+prefix]=i.value;};
+    r.append(i); extra.append(r);
+  }
+  function otherCheck(){
+    const v = ans[q.id];
+    const sel = Array.isArray(v)? v : [v];
+    if(q.o && q.o.includes("Other") && sel.includes("Other")) setNote("_other","Please specify"); else if(!q.why) extra.innerHTML="";
+  }
+
+  if(q.k==="single"){
+    q.o.forEach(o=>{
+      const b = el("button","opt"+(ans[q.id]===o?" on":""),o);
+      b.onclick=()=>{ans[q.id]=o; [...body.children].forEach(x=>x.classList.remove("on")); b.classList.add("on");
+        otherCheck();
+        if(!q.why && !(q.o.includes("Other")&&o==="Other")) setTimeout(()=>go(),180);};
+      body.append(b);
+    });
+    if(q.why) setNote("_note",q.why,q.whyType);
+    otherCheck();
+  } else if(q.k==="multi"){
+    q.o.forEach(o=>{
+      const on = (ans[q.id]||[]).includes(o);
+      const b = el("button","opt"+(on?" on":""),o);
+      b.onclick=()=>{let a=ans[q.id]||[]; a=a.includes(o)?a.filter(x=>x!==o):[...a,o]; ans[q.id]=a; b.classList.toggle("on"); otherCheck();};
+      body.append(b);
+    });
+    otherCheck();
+  } else if(q.k==="rank"){
+    const draw=()=>{
+      body.innerHTML="";
+      const a = ans[q.id]||[];
+      q.o.forEach(o=>{
+        const pos = a.indexOf(o);
+        const b = el("button","opt"+(pos>=0?" on":""),o);
+        if(pos>=0){const bd=el("span","badge",pos+1); b.append(bd);}
+        b.onclick=()=>{let r=ans[q.id]||[]; if(r.includes(o)) r=r.filter(x=>x!==o); else if(r.length<q.n) r=[...r,o]; ans[q.id]=r; draw(); otherCheck();};
+        body.append(b);
+      });
+    };
+    draw(); otherCheck();
+  } else if(q.k==="scale"){
+    const r = el("div","scale");
+    L5.forEach(n=>{
+      const b = el("button","opt"+(String(ans[q.id])===n?" on":""),n);
+      b.onclick=()=>{ans[q.id]=n; [...r.children].forEach(x=>x.classList.remove("on")); b.classList.add("on"); setTimeout(()=>go(),180);};
+      r.append(b);
+    });
+    body.append(r);
+    const e = el("div","ends"); e.append(el("span",null,"1 = "+q.lo), el("span",null,"5 = "+q.hi)); body.append(e);
+  } else if(q.k==="matrix"){
+    const e = el("div","ends"); e.append(el("span",null,"1 = "+q.lo), el("span",null,"5 = "+q.hi)); body.append(e);
+    ans[q.id]=ans[q.id]||{};
+    q.items.forEach(item=>{
+      const row = el("div","row"); row.append(el("label",null,item));
+      const r = el("div","scale");
+      L5.forEach(n=>{
+        const b = el("button","opt"+(ans[q.id][item]===n?" on":""),n);
+        b.style.padding="11px 0";
+        b.onclick=()=>{ans[q.id][item]=n; [...r.children].forEach(x=>x.classList.remove("on")); b.classList.add("on");};
+        r.append(b);
+      });
+      row.append(r); body.append(row);
+    });
+  } else if(q.k==="fields"){
+    ans[q.id]=ans[q.id]||{};
+    q.f.forEach(f=>{
+      const row = el("div","row"); row.append(el("label",null,f));
+      const i = document.createElement("input"); i.type=q.num?"number":"text"; i.inputMode=q.num?"decimal":"text";
+      if(q.num){i.min=0; if(q.pct) i.max=100; i.placeholder=q.pct?"0-100":"$";}
+      i.value = ans[q.id][f]||"";
+      i.oninput=()=>{ans[q.id][f]=i.value;};
+      row.append(i); body.append(row);
+    });
+  } else if(q.k==="long"){
+    const t = document.createElement("textarea"); t.value=ans[q.id]||""; t.oninput=()=>{ans[q.id]=t.value;}; t.placeholder="Type your answer (optional unless marked *)"; body.append(t);
+  } else {
+    const t = document.createElement("input"); t.type="text"; t.value=ans[q.id]||""; t.oninput=()=>{ans[q.id]=t.value;}; body.append(t);
+    t.onkeydown=e=>{if(e.key==="Enter")go();};
+  }
+  wrap.append(extra,err,nav);
+  app.append(wrap);
+  window.scrollTo(0,0);
+
+  function go(){
+    if(q.req && !has(q)){err.textContent="Please answer this question to continue."; return;}
+    if(q.end && q.end.includes(ans[q.id])){return screenedOut();}
+    if(q.k==="fields" && q.pct){
+      const bad = Object.values(ans[q.id]).some(x=>x!=="" && (Number(x)<0||Number(x)>100));
+      if(bad){err.textContent="Percentages must be between 0 and 100."; return;}
+    }
+    let n = idx+1;
+    while(n<S.q.length && !visible(S.q[n])) n++;
+    if(n>=S.q.length) return finish();
+    hist.push(idx); idx=n; render();
+  }
+  next.onclick=go;
+  back.onclick=()=>{idx=hist.pop(); render();};
+}
+
+function screenedOut(){
+  clear(); fill.style.width="100%";
+  const c = el("div","card");
+  c.append(el("h1",null,"Thanks for your interest!"), el("p","hint","This survey is for adult riders and motorcycle professionals, so we won't need your answers. We appreciate you stopping by."));
+  app.append(c);
+}
+
+function payload(){
+  const row = {};
+  const columns = [];
+  S.q.forEach(q=>{
+    const lab = "Q"+q.id+" "+q.t;
+    const v = ans[q.id];
+    let out = "";
+    if(Array.isArray(v)) out = v.join("; ");
+    else if(v && typeof v==="object") out = Object.entries(v).map(([k,x])=>k+": "+x).join("; ");
+    else if(v!=null) out = String(v);
+    columns.push(lab); row[lab]=out;
+    if(ans[q.id+"_other"]) row[lab]+= (out?" | ":"")+"Other: "+ans[q.id+"_other"];
+    if(ans[q.id+"_note"]) row[lab]+= (out?" | ":"")+"Note: "+ans[q.id+"_note"];
+  });
+  return {survey:key, submitted:new Date().toISOString(), seconds:Math.round((Date.now()-start)/1000), columns, row:columns.map(c=>row[c])};
+}
+
+function finish(){
+  const p = payload();
+  clear(); fill.style.width="100%";
+  const c = el("div","card");
+  c.append(el("h1",null,"Thank you!"), el("p","hint","Your answers help us build a better repair tool for riders and shops. Ride safe."));
+  if(ENDPOINT){
+    fetch(ENDPOINT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify(p)}).catch(()=>{});
+  } else {
+    const t = el("div","test");
+    t.append(el("div",null,"Test mode: no ENDPOINT is configured, so this response was not sent anywhere. "));
+    const a = el("a","link","Download this response (CSV)");
+    a.onclick=()=>{
+      const esc = s=>'"'+String(s).replace(/"/g,'""')+'"';
+      const csv = p.columns.map(esc).join(",")+"\r\n"+p.row.map(esc).join(",");
+      const u = URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));
+      const l = document.createElement("a"); l.href=u; l.download="motorcycle-survey-"+key+"-response.csv"; l.click();
+    };
+    t.append(a); c.append(t);
+  }
+  app.append(c);
+}
+
+if(SURVEYS[key]) load(); else pickScreen();
+</script>
+</body>
+</html>
